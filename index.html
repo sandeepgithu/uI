@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Dashboard</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    <style>
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0d0d0d;
+            color: white;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .app {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Navigation */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            background: #000;
+            border-bottom: 1px solid #222;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .hamburger, .filter {
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 0.5rem;
+            border-radius: 8px;
+        }
+
+        .hamburger:hover, .filter:hover {
+            color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            overflow-x: auto;
+            padding: 1rem;
+            background: #0d0d0d;
+            border-bottom: 1px solid #1f1f1f;
+            gap: 0.5rem;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab {
+            font-size: 0.875rem;
+            color: #999;
+            cursor: pointer;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            border: none;
+            background: none;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tab:hover {
+            color: #ccc;
+            background: #1a1a1a;
+        }
+
+        .active-tab {
+            color: white;
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            box-shadow: 0 4px 20px rgba(0, 255, 136, 0.3);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding-bottom: 80px;
+        }
+
+        /* List & Rows */
+        .list {
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            background: #1f1f1f;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            padding: 1.25rem 1rem;
+            background: #0d0d0d;
+            align-items: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-bottom: 1px solid #1f1f1f;
+        }
+
+        .row:hover {
+            background: #1a1a1a;
+            transform: translateX(4px);
+        }
+
+        .left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+            min-width: 0;
+        }
+
+        /* Flags */
+        .flags {
+            position: relative;
+            width: 3rem;
+            height: 2rem;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .flag-emoji {
+            font-size: 1.5rem;
+            position: absolute;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+        }
+
+        .flag-emoji.overlap {
+            left: 1.25rem;
+            z-index: 2;
+        }
+
+        .info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .info .time {
+            color: #888;
+            font-size: 0.75rem;
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+
+        .info .pair {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .change {
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .change.positive {
+            color: #00ff88;
+        }
+
+        .change.negative {
+            color: #ff375e;
+        }
+
+        .right {
+            text-align: right;
+            flex-shrink: 0;
+            margin-left: 1rem;
+        }
+
+        .price-white {
+            color: #fff;
+            font-size: 1rem;
+            margin-right: 0.5rem;
+            font-weight: 600;
+            display: block;
+        }
+
+        .price-red {
+            color: #ff375e;
+            font-size: 1rem;
+            font-weight: 600;
+            display: block;
+        }
+
+        .price-green {
+            color: #00ff88;
+            font-size: 1rem;
+            font-weight: 600;
+            display: block;
+        }
+
+        .low-high {
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 0.25rem;
+            font-weight: 500;
+        }
+
+        /* Page Content */
+        .page-content {
+            padding: 1.5rem 1rem;
+            animation: fadeIn 0.3s ease-in-out;
+            display: none;
+        }
+
+        .active-page {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .page-header h2 {
+            margin: 0 0 0.75rem 0;
+            font-size: 1.75rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #00ff88 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .page-header p {
+            color: #888;
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        /* Trade Screen */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 50vh;
+            text-align: center;
+            padding: 2rem 1rem;
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+            opacity: 0.7;
+        }
+
+        .empty-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .empty-description {
+            color: #888;
+            font-size: 1rem;
+            line-height: 1.6;
+            max-width: 300px;
+        }
+
+        .pair-info-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #333;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .pair-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .pair-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .pair-name-large {
+            font-size: 1.5rem;
+            margin: 0 0 0.5rem 0;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #00ff88 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            word-break: break-word;
+        }
+
+        .change-display {
+            font-size: 0.875rem;
+            font-weight: 600;
+            padding: 0.375rem 1rem;
+            border-radius: 1rem;
+            display: inline-block;
+        }
+
+        .change-display.positive {
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .change-display.negative {
+            background: rgba(255, 55, 94, 0.1);
+            color: #ff375e;
+            border: 1px solid rgba(255, 55, 94, 0.3);
+        }
+
+        .close-button {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #888;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            font-size: 1.25rem;
+            width: 2.5rem;
+            height: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .close-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            transform: rotate(90deg);
+        }
+
+        .price-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .price-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.25rem;
+            border-radius: 0.75rem;
+            text-align: center;
+            border: 1px solid #333;
+            transition: all 0.3s ease;
+        }
+
+        .price-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-2px);
+        }
+
+        .price-label {
+            color: #888;
+            font-size: 0.75rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .bid-price, .ask-price {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .trade-form {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #333;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-title {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+            text-align: center;
+        }
+
+        .trade-type-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .trade-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 1rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .buy-active {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            color: #000;
+            box-shadow: 0 4px 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .buy-inactive {
+            background: rgba(0, 255, 136, 0.1);
+            color: #00ff88;
+            border: 2px solid #00ff88;
+        }
+
+        .buy-inactive:hover {
+            background: rgba(0, 255, 136, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .sell-active {
+            background: linear-gradient(135deg, #ff375e 0%, #e60039 100%);
+            color: white;
+            box-shadow: 0 4px 20px rgba(255, 55, 94, 0.3);
+        }
+
+        .sell-inactive {
+            background: rgba(255, 55, 94, 0.1);
+            color: #ff375e;
+            border: 2px solid #ff375e;
+        }
+
+        .sell-inactive:hover {
+            background: rgba(255, 55, 94, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .button-icon {
+            font-size: 1.125rem;
+            font-weight: bold;
+        }
+
+        .amount-section {
+            margin-bottom: 1.25rem;
+        }
+
+        .amount-label {
+            display: block;
+            color: #ccc;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .amount-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #333;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .amount-input:focus {
+            outline: none;
+            border-color: #00ff88;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.1);
+        }
+
+        .amount-input::placeholder {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .quick-amount-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .quick-amount-button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #333;
+            color: #ccc;
+            padding: 0.875rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .quick-amount-button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #00ff88;
+            color: #00ff88;
+            transform: translateY(-2px);
+        }
+
+        .execute-trade-button {
+            width: 100%;
+            padding: 1.25rem;
+            border: none;
+            border-radius: 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .buy-trade {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            color: #000;
+        }
+
+        .buy-trade:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.4);
+        }
+
+        .sell-trade {
+            background: linear-gradient(135deg, #ff375e 0%, #e60039 100%);
+            color: white;
+        }
+
+        .sell-trade:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 55, 94, 0.4);
+        }
+
+        .execute-trade-button:active {
+            transform: translateY(-1px);
+        }
+
+        .related-pairs-section {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid #333;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .section-title {
+            font-size: 1.125rem;
+            margin-bottom: 1.25rem;
+            font-weight: 700;
+            color: #fff;
+            text-align: center;
+        }
+
+        .related-pairs-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .related-pair-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .related-pair-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: #333;
+            transform: translateY(-2px);
+        }
+
+        .related-pair-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .related-pair-name {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .related-pair-change {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-top: 0.125rem;
+        }
+
+        .related-pair-change.positive {
+            color: #00ff88;
+        }
+
+        .related-pair-change.negative {
+            color: #ff375e;
+        }
+
+        .related-pair-price {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-shrink: 0;
+            margin-left: 0.5rem;
+        }
+
+        .related-price {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .chevron-icon {
+            color: #888;
+            font-size: 1.125rem;
+            font-weight: bold;
+        }
+
+        /* History Screen */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            text-align: center;
+            border: 1px solid #333;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 0.75rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .stat-value.positive {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .history-item {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border-left: 4px solid #333;
+            border: 1px solid #333;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+            border-left-color: #00ff88;
+        }
+
+        .trade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .trade-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .trade-icon {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .buy-icon {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2) 0%, rgba(0, 204, 106, 0.2) 100%);
+            border: 2px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .sell-icon {
+            background: linear-gradient(135deg, rgba(255, 55, 94, 0.2) 0%, rgba(230, 0, 57, 0.2) 100%);
+            border: 2px solid rgba(255, 55, 94, 0.3);
+        }
+
+        .icon-buy, .icon-sell {
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+
+        .icon-buy {
+            color: #00ff88;
+        }
+
+        .icon-sell {
+            color: #ff375e;
+        }
+
+        .trade-pair {
+            font-weight: 700;
+            font-size: 1.125rem;
+            color: #fff;
+            margin-bottom: 0.25rem;
+        }
+
+        .trade-details {
+            color: #ccc;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .trade-result {
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .trade-profit {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .trade-profit.positive {
+            color: #00ff88;
+        }
+
+        .trade-profit.negative {
+            color: #ff375e;
+        }
+
+        .trade-status {
+            color: #888;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.5rem;
+            display: inline-block;
+        }
+
+        .trade-date {
+            color: #888;
+            font-size: 0.75rem;
+            font-weight: 500;
+            padding-top: 1rem;
+            border-top: 1px solid #333;
+        }
+
+        /* Profile Screen */
+        .profile-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .avatar {
+            width: 5rem;
+            height: 5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            font-weight: bold;
+            margin: 0 auto 1rem;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+            border: 3px solid #333;
+        }
+
+        .profile-name {
+            font-size: 1.5rem;
+            margin: 0 0 0.5rem 0;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .profile-email {
+            color: #888;
+            margin: 0 0 1rem 0;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .verification-badge {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            color: #000;
+            padding: 0.5rem 1.25rem;
+            border-radius: 1.25rem;
+            font-size: 0.875rem;
+            font-weight: 700;
+            display: inline-block;
+            box-shadow: 0 4px 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 2rem;
+            border-radius: 1.25rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            border: 1px solid #333;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .balance-title {
+            color: #888;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .balance-amount {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.75rem;
+            background: linear-gradient(135deg, #fff 0%, #00ff88 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .balance-change.positive {
+            color: #00ff88;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .stats-grid-profile {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card-profile {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            text-align: center;
+            border: 1px solid #333;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card-profile:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-label-profile {
+            color: #888;
+            font-size: 0.75rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value-profile {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            border: 1px solid #333;
+            padding: 1.25rem 1.5rem;
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .menu-item:hover {
+            background: linear-gradient(135deg, #2d2d2d 0%, #3d3d3d 100%);
+            transform: translateX(4px);
+            border-color: #00ff88;
+        }
+
+        .menu-item-content {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .menu-item-label {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .menu-chevron {
+            color: #888;
+            font-size: 1.125rem;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .menu-item:hover .menu-chevron {
+            transform: translateX(3px);
+            color: #00ff88;
+        }
+
+        .text-blue { color: #3b82f6; }
+        .text-green { color: #00ff88; }
+        .text-yellow { color: #eab308; }
+        .text-purple { color: #8b5cf6; }
+
+        .logout-button {
+            width: 100%;
+            background: linear-gradient(135deg, #ff375e 0%, #e60039 100%);
+            color: white;
+            border: none;
+            padding: 1.25rem;
+            border-radius: 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 6px 25px rgba(255, 55, 94, 0.3);
+        }
+
+        .logout-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 55, 94, 0.4);
+        }
+
+        .logout-button:active {
+            transform: translateY(-1px);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            background: #000;
+            border-top: 1px solid #222;
+            padding: 1rem;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #888;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.75rem;
+            background: none;
+            border: none;
+            flex: 1;
+            max-width: 5rem;
+        }
+
+        .nav-item:hover {
+            color: #ccc;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-item.active {
+            color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .nav-icon {
+            font-size: 1.25rem;
+            margin-bottom: 0.25rem;
+            transition: transform 0.3s ease;
+        }
+
+        .nav-item.active .nav-icon {
+            transform: scale(1.1);
+        }
+
+        .nav-label {
+            font-size: 0.6875rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        /* Responsive Styles */
+        @media (min-width: 640px) {
+            .top-bar {
+                padding: 1.25rem 2rem;
+            }
+
+            .tabs {
+                padding: 1.25rem 2rem;
+                gap: 1rem;
+            }
+
+            .tab {
+                font-size: 1rem;
+                padding: 1rem 1.5rem;
+            }
+
+            .list {
+                padding: 1.5rem 2rem;
+            }
+
+            .row {
+                padding: 1.5rem;
+            }
+
+            .page-content {
+                padding: 2rem;
+            }
+
+            .page-header h2 {
+                font-size: 2rem;
+            }
+
+            .page-header p {
+                font-size: 1.125rem;
+            }
+
+            .empty-icon {
+                font-size: 5rem;
+            }
+
+            .empty-title {
+                font-size: 1.75rem;
+            }
+
+            .empty-description {
+                font-size: 1.125rem;
+                max-width: 400px;
+            }
+
+            .pair-info-card,
+            .trade-form,
+            .related-pairs-section {
+                padding: 2rem;
+            }
+
+            .pair-name-large {
+                font-size: 1.75rem;
+            }
+
+            .price-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .quick-amount-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .stats-grid,
+            .stats-grid-profile {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .related-pairs-list {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 1rem;
+            }
+
+            .menu-list {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+            }
+
+            .bottom-nav {
+                justify-content: center;
+                gap: 2rem;
+            }
+
+            .nav-item {
+                min-width: 6rem;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .app {
+                max-width: 768px;
+                margin: 0 auto;
+                box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+            }
+
+            .top-bar {
+                border-radius: 0;
+            }
+
+            .bottom-nav {
+                max-width: 768px;
+                margin: 0 auto;
+                border-radius: 1rem 1rem 0 0;
+            }
+
+            .page-content {
+                padding: 2.5rem;
+            }
+
+            .page-header h2 {
+                font-size: 2.25rem;
+            }
+
+            .avatar {
+                width: 6rem;
+                height: 6rem;
+                font-size: 2rem;
+            }
+
+            .profile-name {
+                font-size: 1.75rem;
+            }
+
+            .balance-amount {
+                font-size: 3rem;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .app {
+                max-width: 1024px;
+            }
+
+            .bottom-nav {
+                max-width: 1024px;
+            }
+
+            .tabs {
+                justify-content: center;
+                gap: 2rem;
+            }
+
+            .row {
+                padding: 1.5rem 2rem;
+            }
+
+            .page-content {
+                padding: 3rem;
+            }
+
+            .trading-dashboard {
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: 2rem;
+                align-items: start;
+            }
+
+            .chart-container {
+                grid-column: 1 / -1;
+            }
+
+            .pair-info-card {
+                margin-bottom: 0;
+            }
+
+            .related-pairs-section {
+                margin-top: 0;
+            }
+        }
+
+        @media (min-width: 1280px) {
+            .app {
+                max-width: 1280px;
+            }
+
+            .bottom-nav {
+                max-width: 1280px;
+            }
+
+            .page-content {
+                padding: 3rem 4rem;
+            }
+
+            .list {
+                padding: 2rem 4rem;
+            }
+
+            .row {
+                padding: 1.75rem 2.5rem;
+            }
+
+            .trading-dashboard {
+                grid-template-columns: 1fr 1fr;
+                gap: 2.5rem;
+            }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #444;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Top Navigation -->
+        <div class="top-bar">
+            <span class="material-icons hamburger">menu</span>
+            <span class="material-icons filter">filter_list</span>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active-tab" data-tab="favourites">Favourites</div>
+            <div class="tab" data-tab="forex">Forex</div>
+            <div class="tab" data-tab="crypto">Crypto</div>
+            <div class="tab" data-tab="indices">Indices</div>
+            <div class="tab" data-tab="derivatives">Derivatives</div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Home Screen -->
+            <div id="home-page" class="page-content active-page">
+                <div class="list" id="trading-list">
+                    <!-- Trading pairs will be dynamically inserted here -->
+                </div>
+            </div>
+
+            <!-- Trade Screen -->
+            <div id="trade-page" class="page-content">
+                <div class="empty-state">
+                    <span class="empty-icon">📈</span>
+                    <h2 class="empty-title">Select a Trading Pair</h2>
+                    <p class="empty-description">Go to Home and tap on any pair to start trading</p>
+                </div>
+                
+                <!-- Trade content will be dynamically inserted here -->
+            </div>
+
+            <!-- History Screen -->
+            <div id="history-page" class="page-content">
+                <div class="page-header">
+                    <h2>Trade History</h2>
+                    <p>Your trading activity and history</p>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Profit</div>
+                        <div class="stat-value positive">+$790.90</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Win Rate</div>
+                        <div class="stat-value">60%</div>
+                    </div>
+                </div>
+
+                <div class="history-list" id="history-list">
+                    <!-- History items will be dynamically inserted here -->
+                </div>
+            </div>
+
+            <!-- Profile Screen -->
+            <div id="profile-page" class="page-content">
+                <div class="profile-header">
+                    <div class="avatar">Sp</div>
+                    <h2 class="profile-name">Sandeep</h2>
+                    <p class="profile-email">singsandeep971@gmail.com</p>
+                    <div class="verification-badge">Verified Account</div>
+                </div>
+
+                <div class="balance-card">
+                    <h3 class="balance-title">Account Balance</h3>
+                    <div class="balance-amount">$12,450.75</div>
+                    <div class="balance-change positive">+$2,345.50 (23.4%) this month</div>
+                </div>
+
+                <div class="stats-grid-profile">
+                    <div class="stat-card-profile">
+                        <div class="stat-label-profile">Total Trades</div>
+                        <div class="stat-value-profile">147</div>
+                    </div>
+                    <div class="stat-card-profile">
+                        <div class="stat-label-profile">Active Positions</div>
+                        <div class="stat-value-profile">5</div>
+                    </div>
+                </div>
+
+                <div class="menu-list">
+                    <button class="menu-item">
+                        <div class="menu-item-content">
+                            <span class="text-blue">👤</span>
+                            <span class="menu-item-label">Account Settings</span>
+                        </div>
+                        <span class="menu-chevron">›</span>
+                    </button>
+                    <button class="menu-item">
+                        <div class="menu-item-content">
+                            <span class="text-green">📈</span>
+                            <span class="menu-item-label">Trading Preferences</span>
+                        </div>
+                        <span class="menu-chevron">›</span>
+                    </button>
+                    <button class="menu-item">
+                        <div class="menu-item-content">
+                            <span class="text-yellow">🕒</span>
+                            <span class="menu-item-label">Transaction History</span>
+                        </div>
+                        <span class="menu-chevron">›</span>
+                    </button>
+                    <button class="menu-item">
+                        <div class="menu-item-content">
+                            <span class="text-purple">🔒</span>
+                            <span class="menu-item-label">Privacy & Security</span>
+                        </div>
+                        <span class="menu-chevron">›</span>
+                    </button>
+                </div>
+
+                <button class="logout-button">
+                    Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item active" data-page="home-page">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Home</span>
+            </div>
+            <div class="nav-item" data-page="trade-page">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Trade</span>
+            </div>
+            <div class="nav-item" data-page="history-page">
+                <span class="nav-icon">🕒</span>
+                <span class="nav-label">History</span>
+            </div>
+            <div class="nav-item" data-page="profile-page">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">Profile</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Trading Data
+        const tradingData = {
+            favourites: [
+                { 
+                    pair: 'EUR/GBP', 
+                    flag1: '🇺🇸', 
+                    flag2: '🇧🇪', 
+                    change: '+30', 
+                    percentage: '+23.2%', 
+                    leftPrice: '1478.256369', 
+                    rightPrice: '1478.256369',
+                    low: '235698',
+                    high: '25.3659'
+                }
+            ],
+            forex: [
+                { 
+                    pair: 'EUR/GBP', 
+                    flag1: '🇺🇸', 
+                    flag2: '🇧🇪', 
+                    change: '+30', 
+                    percentage: '+23.2%', 
+                    leftPrice: '1478.256369', 
+                    rightPrice: '1478.256369',
+                    low: '235698',
+                    high: '25.3659'
+                },
+                { 
+                    pair: 'USD/JPY', 
+                    flag1: '🇺🇸', 
+                    flag2: '🇯🇵', 
+                    change: '+15', 
+                    percentage: '+12.5%', 
+                    leftPrice: '149.234567', 
+                    rightPrice: '149.456789',
+                    low: '148.500',
+                    high: '150.200'
+                },
+                { 
+                    pair: 'GBP/USD', 
+                    flag1: '🇬🇧', 
+                    flag2: '🇺🇸', 
+                    change: '-20', 
+                    percentage: '-8.3%', 
+                    leftPrice: '1.267890', 
+                    rightPrice: '1.268123',
+                    low: '1.2650',
+                    high: '1.2700'
+                }
+            ],
+            crypto: [
+                { 
+                    pair: 'BTC/USD', 
+                    flag1: '₿', 
+                    flag2: '🇺🇸', 
+                    change: '+1250', 
+                    percentage: '+18.2%', 
+                    leftPrice: '68,450', 
+                    rightPrice: '68,450',
+                    low: '66,200',
+                    high: '69,100'
+                },
+                { 
+                    pair: 'ETH/USD', 
+                    flag1: 'Ξ', 
+                    flag2: '🇺🇸', 
+                    change: '+85', 
+                    percentage: '+12.5%', 
+                    leftPrice: '3,450', 
+                    rightPrice: '3,450',
+                    low: '3,380',
+                    high: '3,480'
+                }
+            ],
+            indices: [
+                { 
+                    pair: 'S&P 500', 
+                    flag1: '📈', 
+                    flag2: '🇺🇸', 
+                    change: '+45', 
+                    percentage: '+9.2%', 
+                    leftPrice: '5,234', 
+                    rightPrice: '5,234',
+                    low: '5,180',
+                    high: '5,250'
+                }
+            ],
+            derivatives: [
+                { 
+                    pair: 'Gold Futures', 
+                    flag1: '🥇', 
+                    flag2: '📊', 
+                    change: '+28', 
+                    percentage: '+12.3%', 
+                    leftPrice: '2,345', 
+                    rightPrice: '2,345',
+                    low: '2,320',
+                    high: '2,350'
+                }
+            ]
+        };
+
+        // History Data
+        const historyData = [
+            { 
+                id: 1, 
+                pair: 'EUR/GBP', 
+                type: 'Buy', 
+                amount: 1000, 
+                profit: '+$234.50', 
+                status: 'closed', 
+                date: '2025-11-13 14:30'
+            },
+            { 
+                id: 2, 
+                pair: 'USD/JPY', 
+                type: 'Sell', 
+                amount: 1500, 
+                profit: '-$89.20', 
+                status: 'closed', 
+                date: '2025-11-13 13:15'
+            },
+            { 
+                id: 3, 
+                pair: 'BTC/USD', 
+                type: 'Buy', 
+                amount: 500, 
+                profit: '+$120.50', 
+                status: 'closed', 
+                date: '2025-11-12 16:20'
+            }
+        ];
+
+        // State
+        let currentTab = 'forex';
+        let currentPage = 'home-page';
+        let selectedPair = null;
+        let tradeType = 'buy';
+        let amount = '';
+
+        // DOM Elements
+        const tabs = document.querySelectorAll('.tab');
+        const navItems = document.querySelectorAll('.nav-item');
+        const pages = document.querySelectorAll('.page-content');
+        const tradingList = document.getElementById('trading-list');
+        const tradePage = document.getElementById('trade-page');
+        const historyList = document.getElementById('history-list');
+
+        // Initialize the app
+        function init() {
+            renderTradingList();
+            renderHistoryList();
+            setupEventListeners();
+        }
+
+        // Set up event listeners
+        function setupEventListeners() {
+            // Tab clicks
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabName = tab.getAttribute('data-tab');
+                    setActiveTab(tabName);
+                });
+            });
+
+            // Navigation clicks
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const pageId = item.getAttribute('data-page');
+                    setActivePage(pageId);
+                });
+            });
+        }
+
+        // Set active tab
+        function setActiveTab(tabName) {
+            currentTab = tabName;
+            
+            tabs.forEach(tab => {
+                if (tab.getAttribute('data-tab') === tabName) {
+                    tab.classList.add('active-tab');
+                } else {
+                    tab.classList.remove('active-tab');
+                }
+            });
+            
+            renderTradingList();
+        }
+
+        // Set active page
+        function setActivePage(pageId) {
+            currentPage = pageId;
+            
+            pages.forEach(page => {
+                if (page.id === pageId) {
+                    page.classList.add('active-page');
+                } else {
+                    page.classList.remove('active-page');
+                }
+            });
+            
+            navItems.forEach(item => {
+                if (item.getAttribute('data-page') === pageId) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+
+        // Render trading list
+        function renderTradingList() {
+            tradingList.innerHTML = '';
+            
+            const data = tradingData[currentTab];
+            
+            if (data && data.length > 0) {
+                data.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'row';
+                    row.innerHTML = `
+                        <div class="left">
+                            <div class="flags">
+                                <div class="flag-emoji">${item.flag1}</div>
+                                <div class="flag-emoji overlap">${item.flag2}</div>
+                            </div>
+                            <div class="info">
+                                <div class="time">15:00:00</div>
+                                <div class="pair">${item.pair}</div>
+                                <div class="change ${item.change.startsWith('+') ? 'positive' : 'negative'}">
+                                    ${item.change} <span style="color: #777">(${item.percentage})</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="right">
+                            <div>
+                                <span class="price-white">${item.leftPrice}</span>
+                                <span class="${item.change.startsWith('+') ? 'price-green' : 'price-red'}">
+                                    ${item.rightPrice}
+                                </span>
+                            </div>
+                            <div class="low-high">L:${item.low} &nbsp;&nbsp; H:${item.high}</div>
+                        </div>
+                    `;
+                    
+                    row.addEventListener('click', () => {
+                        selectedPair = item;
+                        setActivePage('trade-page');
+                        renderTradeScreen();
+                    });
+                    
+                    tradingList.appendChild(row);
+                });
+            } else {
+                tradingList.innerHTML = '<div class="empty-state"><p>No data available</p></div>';
+            }
+        }
+
+        // Render trade screen
+        function renderTradeScreen() {
+            if (!selectedPair) return;
+            
+            tradePage.innerHTML = `
+                <div class="pair-info-card">
+                    <div class="pair-header">
+                        <div class="pair-info">
+                            <div class="flags">
+                                <div class="flag-emoji">${selectedPair.flag1}</div>
+                                <div class="flag-emoji overlap">${selectedPair.flag2}</div>
+                            </div>
+                            <div>
+                                <h2 class="pair-name-large">${selectedPair.pair}</h2>
+                                <div class="change-display ${selectedPair.change.startsWith('+') ? 'positive' : 'negative'}">
+                                    ${selectedPair.change} (${selectedPair.percentage})
+                                </div>
+                            </div>
+                        </div>
+                        <button class="close-button" id="close-pair">
+                            ✕
+                        </button>
+                    </div>
+                    
+                    <div class="price-grid">
+                        <div class="price-card">
+                            <div class="price-label">Bid</div>
+                            <div class="bid-price">${selectedPair.leftPrice}</div>
+                        </div>
+                        <div class="price-card">
+                            <div class="price-label">Ask</div>
+                            <div class="ask-price">${selectedPair.rightPrice}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="trade-form">
+                    <h3 class="form-title">Place Trade</h3>
+                    
+                    <div class="trade-type-toggle">
+                        <button class="trade-button ${tradeType === 'buy' ? 'buy-active' : 'buy-inactive'}" id="buy-button">
+                            <span class="button-icon">↑</span>
+                            Buy
+                        </button>
+                        <button class="trade-button ${tradeType === 'sell' ? 'sell-active' : 'sell-inactive'}" id="sell-button">
+                            <span class="button-icon">↓</span>
+                            Sell
+                        </button>
+                    </div>
+
+                    <div class="amount-section">
+                        <label class="amount-label">Amount (USD)</label>
+                        <input type="number" id="amount-input" value="${amount}" placeholder="Enter amount" class="amount-input">
+                    </div>
+
+                    <div class="quick-amount-grid">
+                        <button class="quick-amount-button" data-amount="100">$100</button>
+                        <button class="quick-amount-button" data-amount="500">$500</button>
+                        <button class="quick-amount-button" data-amount="1000">$1000</button>
+                        <button class="quick-amount-button" data-amount="5000">$5000</button>
+                    </div>
+
+                    <button class="execute-trade-button ${tradeType === 'buy' ? 'buy-trade' : 'sell-trade'}" id="execute-trade">
+                        ${tradeType === 'buy' ? 'Open Buy Position' : 'Open Sell Position'}
+                    </button>
+                </div>
+
+                <div class="related-pairs-section">
+                    <h3 class="section-title">Related Trading Pairs</h3>
+                    <div class="related-pairs-list" id="related-pairs">
+                        <!-- Related pairs will be dynamically inserted here -->
+                    </div>
+                </div>
+            `;
+            
+            // Add event listeners for trade screen
+            document.getElementById('close-pair').addEventListener('click', () => {
+                selectedPair = null;
+                tradePage.innerHTML = `
+                    <div class="empty-state">
+                        <span class="empty-icon">📈</span>
+                        <h2 class="empty-title">Select a Trading Pair</h2>
+                        <p class="empty-description">Go to Home and tap on any pair to start trading</p>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('buy-button').addEventListener('click', () => {
+                tradeType = 'buy';
+                renderTradeScreen();
+            });
+            
+            document.getElementById('sell-button').addEventListener('click', () => {
+                tradeType = 'sell';
+                renderTradeScreen();
+            });
+            
+            document.getElementById('amount-input').addEventListener('input', (e) => {
+                amount = e.target.value;
+            });
+            
+            document.querySelectorAll('.quick-amount-button').forEach(button => {
+                button.addEventListener('click', () => {
+                    amount = button.getAttribute('data-amount');
+                    document.getElementById('amount-input').value = amount;
+                });
+            });
+            
+            document.getElementById('execute-trade').addEventListener('click', () => {
+                if (!amount) {
+                    alert('Please enter an amount');
+                    return;
+                }
+                
+                alert(`${tradeType === 'buy' ? 'Buy' : 'Sell'} order placed for $${amount} of ${selectedPair.pair}`);
+            });
+            
+            renderRelatedPairs();
+        }
+
+        // Render related pairs
+        function renderRelatedPairs() {
+            const relatedPairsContainer = document.getElementById('related-pairs');
+            relatedPairsContainer.innerHTML = '';
+            
+            const currentCategory = currentTab;
+            const data = tradingData[currentCategory];
+            
+            if (data && data.length > 0) {
+                data
+                    .filter(item => item.pair !== selectedPair.pair)
+                    .slice(0, 3)
+                    .forEach(item => {
+                        const relatedPair = document.createElement('div');
+                        relatedPair.className = 'related-pair-item';
+                        relatedPair.innerHTML = `
+                            <div class="related-pair-info">
+                                <div class="flags small">
+                                    <div class="flag-emoji">${item.flag1}</div>
+                                    <div class="flag-emoji overlap">${item.flag2}</div>
+                                </div>
+                                <div>
+                                    <div class="related-pair-name">${item.pair}</div>
+                                    <div class="related-pair-change ${item.change.startsWith('+') ? 'positive' : 'negative'}">
+                                        ${item.change} (${item.percentage})
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="related-pair-price">
+                                <div class="related-price">${item.leftPrice}</div>
+                                <span class="chevron-icon">›</span>
+                            </div>
+                        `;
+                        
+                        relatedPair.addEventListener('click', () => {
+                            selectedPair = item;
+                            renderTradeScreen();
+                        });
+                        
+                        relatedPairsContainer.appendChild(relatedPair);
+                    });
+            }
+        }
+
+        // Render history list
+        function renderHistoryList() {
+            historyList.innerHTML = '';
+            
+            historyData.forEach(trade => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <div class="trade-header">
+                        <div class="trade-info">
+                            <div class="trade-icon ${trade.type === 'Buy' ? 'buy-icon' : 'sell-icon'}">
+                                <span class="${trade.type === 'Buy' ? 'icon-buy' : 'icon-sell'}">
+                                    ${trade.type === 'Buy' ? '↑' : '↓'}
+                                </span>
+                            </div>
+                            <div>
+                                <div class="trade-pair">${trade.pair}</div>
+                                <div class="trade-details">${trade.type} • $${trade.amount}</div>
+                            </div>
+                        </div>
+                        <div class="trade-result">
+                            <div class="trade-profit ${trade.profit.startsWith('+') ? 'positive' : 'negative'}">
+                                ${trade.profit}
+                            </div>
+                            <div class="trade-status">${trade.status}</div>
+                        </div>
+                    </div>
+                    <div class="trade-date">${trade.date}</div>
+                `;
+                
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
